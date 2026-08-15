@@ -4,7 +4,6 @@
 #include "http_client.hpp"
 #include "key_setup.hpp"
 #include "remote_store.hpp"
-#include "secret_store.hpp"
 #include "analysis.hpp"
 #include "sqlite_store.hpp"
 #include "stats.hpp"
@@ -82,13 +81,13 @@ int runSync() {
 int runKeyCommand(int argc, char** argv) {
   const std::string sub = argc > 2 ? argv[2] : "status";
   if (sub == "set") {
-    const int rc = runKeySetup(*defaultSecretStore());  // masked entry + live FRED validation
+    const int rc = runKeySetup();  // masked entry + live FRED validation
     std::cout << (rc == 0 ? "Key validated and saved.\n" : "Key not saved.\n");
     return rc;
   }
   // status
   const auto k = loadApiKey();
-  std::cout << "secret store: " << defaultSecretStore()->location() << "\n";
+  std::cout << "secret store: " << storeLocation() << "\n";
   if (k) {
     const bool fromEnv = std::getenv("FRED_API_KEY") != nullptr;
     std::cout << "key: " << mask(*k) << (fromEnv ? "  (from FRED_API_KEY env)" : "  (from store)") << "\n";
