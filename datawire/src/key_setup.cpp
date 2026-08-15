@@ -1,5 +1,6 @@
 #include "key_setup.hpp"
 
+#include "credentials.hpp"
 #include "fred.hpp"
 #include "http_client.hpp"
 
@@ -39,7 +40,7 @@ KeyCheck validateApiKey(const std::string& key) {
 
 }  // namespace
 
-int runKeySetup(SecretStore& store) {
+int runKeySetup() {
   CurlGlobal curl;  // libcurl init for the validation request
   auto screen = ScreenInteractive::Fullscreen();
 
@@ -58,7 +59,7 @@ int runKeySetup(SecretStore& store) {
         detail = r.detail;
       }
       if (r.ok) {
-        store.set("FRED_API_KEY", key);  // persist ONLY on green
+        saveApiKey(key);  // persist via keyward ONLY on green
         phase = 2;
       } else {
         phase = 3;
@@ -76,7 +77,7 @@ int runKeySetup(SecretStore& store) {
       std::lock_guard<std::mutex> lk(mu);
       switch (p) {
         case 1: status = text("  validating with FRED…") | color(Color::Yellow); break;
-        case 2: status = text("  ✓ valid — saved to " + store.location()) | color(Color::Green) | bold; break;
+        case 2: status = text("  ✓ valid — saved to " + storeLocation()) | color(Color::Green) | bold; break;
         case 3: status = text("  ✗ invalid — " + detail) | color(Color::Red) | bold; break;
         default: status = text("  enter your key, ↵ to validate") | dim; break;
       }

@@ -68,6 +68,15 @@ FetchContent_Declare(ftxui
 
 FetchContent_MakeAvailable(curl nlohmann_json ftxui)
 
+# --- keyward: credential SDK (OS keychain + encrypted/file fallback) ----------
+# Replaces datawire's hand-rolled SecretStore. Pins keyward main; keyward pulls
+# its own deps (Monocypher, libsodium) and its tests/TUI stay off when fetched.
+FetchContent_Declare(keyward
+  GIT_REPOSITORY https://github.com/bdcbqa314159/keyward.git
+  GIT_TAG        bc4cfbac4068c86a39e382862584f296dd949eff
+)
+FetchContent_MakeAvailable(keyward)
+
 # --- sqlite3: vendored amalgamation (offline, no fetch) ------------------
 # Committed under third_party/sqlite so the build needs no network. Backs the
 # local SqliteStore — the terminal's offline source of truth.
@@ -84,9 +93,6 @@ endif()
 # analysis. The TUI links this; a future CLI or another frontend could too.
 add_library(datawire_core STATIC
   src/credentials.cpp
-  src/file_secret_store.cpp
-  src/fallback_secret_store.cpp
-  src/keychain_secret_store.cpp
   src/http_client.cpp
   src/fred_parse.cpp
   src/fred_fetch.cpp
@@ -105,12 +111,12 @@ target_link_libraries(datawire_core PUBLIC
   CURL::libcurl
   nlohmann_json::nlohmann_json
 )
-target_link_libraries(datawire_core PRIVATE sqlite3)
+target_link_libraries(datawire_core PRIVATE sqlite3 keyward::keyward)
 # Vendored CA bundle path for mbedTLS (no OS trust store) — verifies public HTTPS.
 target_compile_definitions(datawire_core PRIVATE
   DATAWIRE_CA_BUNDLE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/third_party/cacert.pem")
 if(APPLE)
-  # KeychainSecretStore uses the Security + CoreFoundation frameworks.
+  # keyward's Keychain backend uses the Security + CoreFoundation frameworks.
   target_link_libraries(datawire_core PUBLIC "-framework Security" "-framework CoreFoundation")
 endif()
 
@@ -159,9 +165,3 @@ add_test(NAME analysis_test COMMAND analysis_test)
 add_executable(stats_test tests/stats_test.cpp src/stats.cpp)
 target_include_directories(stats_test PRIVATE src)
 add_test(NAME stats_test COMMAND stats_test)
-
-# secret store — file backend + fallback composition round-trip, no deps.
-add_executable(secret_store_test tests/secret_store_test.cpp
-  src/file_secret_store.cpp src/fallback_secret_store.cpp)
-target_include_directories(secret_store_test PRIVATE src)
-add_test(NAME secret_store_test COMMAND secret_store_test)
